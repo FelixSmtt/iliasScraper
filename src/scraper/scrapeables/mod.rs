@@ -1,5 +1,6 @@
 pub(crate) mod builder;
 
+mod container_item;
 mod folder;
 mod link;
 mod link_library;

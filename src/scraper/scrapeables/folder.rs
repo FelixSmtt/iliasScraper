@@ -7,6 +7,7 @@ use crate::scraper::scrapable::{build_scrapeable, Scrapeable};
 use crate::scraper::scrape_object::ScrapeObject;
 use crate::scraper::scrape_options::ScrapeOptions;
 use crate::scraper::scrape_type::ScrapeType;
+use crate::scraper::scrapeables::container_item::extract_container_items;
 use crate::scraper::scrapeables::request::request_page;
 use crate::utils::sanitize::sanitize_name;
 
@@ -45,23 +46,18 @@ impl Scrapeable for IliasFolder {
             self.name.clone(),
         );
 
-        // extract links
-        let link_selector = scraper::Selector::parse("a.il_ContainerItemTitle").unwrap();
-
-        // Convert Select iterator to Vec
-        let links: Vec<Box<dyn Scrapeable + Send + Sync>> = document
-            .select(&link_selector)
+        // extract links from every known container layout (list rows and cards)
+        let links: Vec<Box<dyn Scrapeable + Send + Sync>> = extract_container_items(&document)
+            .into_iter()
             .enumerate()
-            .filter_map(|(idx, link)| {
-                let child_url = link.value().attr("href").map(|s| s.to_string())?;
-                let child_name = sanitize_name(link.inner_html());
-                Some(build_scrapeable(
+            .map(|(idx, item)| {
+                build_scrapeable(
                     idx,
                     result.id.into(),
-                    child_url,
-                    child_name,
+                    item.href,
+                    sanitize_name(item.name),
                     scrape_options,
-                ))
+                )
             })
             .collect();
 
